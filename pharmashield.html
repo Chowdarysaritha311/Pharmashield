@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PharmaShield — Prescription Fraud Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0f1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --surface3: #1e2d45;
+  --border: rgba(56, 139, 253, 0.15);
+  --border2: rgba(56, 139, 253, 0.3);
+  --accent: #3b82f6;
+  --accent2: #60a5fa;
+  --accent3: #93c5fd;
+  --green: #10b981;
+  --red: #ef4444;
+  --yellow: #f59e0b;
+  --orange: #f97316;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --glow: rgba(59, 130, 246, 0.25);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 0%, rgba(59,130,246,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(16,185,129,0.06) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ─── GRID NOISE ─── */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%233b82f6' fill-opacity='0.03'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0;
+}
+
+/* ─── LOGIN PAGE ─── */
+#loginPage {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 100;
+  background: var(--bg);
+}
+.login-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 24px;
+  padding: 48px 44px;
+  width: 420px;
+  box-shadow: 0 0 80px var(--glow), 0 40px 80px rgba(0,0,0,0.5);
+  position: relative;
+  animation: fadeUp 0.6s ease;
+}
+.login-card::before {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(59,130,246,0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+.login-logo {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 32px;
+}
+.login-logo .shield-icon {
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--accent), var(--green));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+  box-shadow: 0 0 24px rgba(59,130,246,0.4);
+}
+.login-logo h1 { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; letter-spacing: -0.5px; }
+.login-logo h1 span { color: var(--accent2); }
+.login-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+.login-sub { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+.form-group { margin-bottom: 18px; }
+.form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 8px; letter-spacing: 0.5px; text-transform: uppercase; }
+.form-group input, .form-group select, .form-group textarea {
+  width: 100%; padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  transition: all 0.2s;
+  outline: none;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+.form-group select option { background: var(--surface2); }
+.form-group textarea { resize: vertical; min-height: 80px; }
+.btn {
+  padding: 12px 24px;
+  border-radius: 10px;
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #2563eb);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(59,130,246,0.35);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(59,130,246,0.5); }
+.btn-success { background: linear-gradient(135deg, var(--green), #059669); color: #fff; box-shadow: 0 4px 16px rgba(16,185,129,0.3); }
+.btn-success:hover { transform: translateY(-1px); }
+.btn-danger { background: linear-gradient(135deg, var(--red), #dc2626); color: #fff; }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+}
+.btn-outline:hover { border-color: var(--accent); color: var(--accent2); background: rgba(59,130,246,0.06); }
+.btn-full { width: 100%; justify-content: center; padding: 14px; font-size: 15px; }
+.login-toggle { text-align: center; margin-top: 20px; font-size: 13px; color: var(--text2); }
+.login-toggle a { color: var(--accent2); cursor: pointer; text-decoration: none; }
+.login-toggle a:hover { text-decoration: underline; }
+.error-msg { color: var(--red); font-size: 13px; margin-top: 10px; text-align: center; }
+.success-msg { color: var(--green); font-size: 13px; margin-top: 10px; text-align: center; }
+
+/* ─── MAIN APP ─── */
+#app { display: none; min-height: 100vh; position: relative; z-index: 1; }
+
+/* ─── SIDEBAR ─── */
+.sidebar {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: 260px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  z-index: 50;
+  padding: 0 0 24px;
+}
+.sidebar-logo {
+  padding: 24px 24px 20px;
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+.sidebar-logo .shield {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--green));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 18px rgba(59,130,246,0.4);
+  flex-shrink: 0;
+}
+.sidebar-logo h2 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; }
+.sidebar-logo h2 span { color: var(--accent2); }
+.sidebar-user {
+  padding: 12px 20px;
+  margin: 0 12px 16px;
+  background: var(--surface2);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.sidebar-user .user-name { font-size: 14px; font-weight: 600; color: var(--text); }
+.sidebar-user .user-role {
+  font-size: 11px; font-weight: 500;
+  padding: 2px 8px; border-radius: 20px; margin-top: 4px; display: inline-block;
+  text-transform: uppercase; letter-spacing: 0.5px;
+}
+.role-doctor { background: rgba(59,130,246,0.15); color: var(--accent2); }
+.role-pharmacist { background: rgba(16,185,129,0.15); color: var(--green); }
+.role-admin { background: rgba(249,115,22,0.15); color: var(--orange); }
+.nav-section { padding: 0 12px; margin-bottom: 8px; }
+.nav-label { font-size: 10px; font-weight: 600; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; padding: 0 8px 8px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  cursor: pointer; transition: all 0.2s;
+  color: var(--text2); font-size: 14px; font-weight: 400;
+  margin-bottom: 2px;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(59,130,246,0.15); color: var(--accent2); font-weight: 500; }
+.nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.nav-item .badge {
+  margin-left: auto; background: var(--red);
+  color: #fff; font-size: 10px; font-weight: 600;
+  padding: 2px 6px; border-radius: 20px;
+}
+.sidebar-footer { margin-top: auto; padding: 0 12px; }
+.logout-btn {
+  width: 100%; padding: 10px 12px; border-radius: 10px;
+  background: transparent; border: 1px solid rgba(239,68,68,0.2);
+  color: #ef4444; cursor: pointer; font-family: 'DM Sans', sans-serif;
+  font-size: 14px; text-align: left; display: flex; align-items: center; gap: 10px;
+  transition: all 0.2s;
+}
+.logout-btn:hover { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.4); }
+
+/* ─── MAIN CONTENT ─── */
+.main-content { margin-left: 260px; padding: 32px; min-height: 100vh; }
+.page { display: none; animation: fadeUp 0.4s ease; }
+.page.active { display: block; }
+
+/* ─── PAGE HEADER ─── */
+.page-header { margin-bottom: 32px; }
+.page-header h1 { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; }
+.page-header p { color: var(--text2); font-size: 14px; }
+
+/* ─── STAT CARDS ─── */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px 22px;
+  position: relative; overflow: hidden;
+  transition: border-color 0.2s, transform 0.2s;
+}
+.stat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg, var(--accent-c1, var(--accent)), var(--accent-c2, var(--accent2)));
+}
+.stat-card.green-card { --accent-c1: var(--green); --accent-c2: #34d399; }
+.stat-card.red-card { --accent-c1: var(--red); --accent-c2: #f87171; }
+.stat-card.yellow-card { --accent-c1: var(--yellow); --accent-c2: #fbbf24; }
+.stat-icon { font-size: 28px; margin-bottom: 12px; }
+.stat-label { font-size: 12px; color: var(--text2); font-weight: 500; letter-spacing: 0.3px; margin-bottom: 4px; }
+.stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; }
+.stat-sub { font-size: 12px; color: var(--text3); margin-top: 4px; }
+
+/* ─── CARDS ─── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.card-title { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; }
+.card-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+
+/* ─── TABLES ─── */
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  padding: 12px 16px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+  color: var(--text3); background: var(--surface2);
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+tbody td { padding: 13px 16px; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.03); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover td { background: rgba(59,130,246,0.04); }
+
+/* ─── BADGES ─── */
+.badge-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+}
+.badge-low { background: rgba(16,185,129,0.12); color: var(--green); }
+.badge-medium { background: rgba(245,158,11,0.12); color: var(--yellow); }
+.badge-high { background: rgba(249,115,22,0.15); color: var(--orange); }
+.badge-critical { background: rgba(239,68,68,0.12); color: var(--red); }
+.badge-verified { background: rgba(16,185,129,0.12); color: var(--green); }
+.badge-pending { background: rgba(245,158,11,0.12); color: var(--yellow); }
+.badge-flagged { background: rgba(239,68,68,0.12); color: var(--red); }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* ─── FORM GRID ─── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.form-span2 { grid-column: span 2; }
+
+/* ─── ALERTS ─── */
+.alert {
+  padding: 14px 18px; border-radius: 12px;
+  border-left: 4px solid; margin-bottom: 16px;
+  display: flex; align-items: flex-start; gap: 12px;
+  font-size: 13px; animation: fadeUp 0.3s ease;
+}
+.alert-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+.alert-content strong { display: block; font-weight: 600; margin-bottom: 2px; }
+.alert-success { background: rgba(16,185,129,0.08); border-color: var(--green); color: #a7f3d0; }
+.alert-danger { background: rgba(239,68,68,0.08); border-color: var(--red); color: #fca5a5; }
+.alert-warning { background: rgba(245,158,11,0.08); border-color: var(--yellow); color: #fde68a; }
+.alert-info { background: rgba(59,130,246,0.08); border-color: var(--accent); color: var(--accent3); }
+
+/* ─── FRAUD SCORE ─── */
+.fraud-score-bar {
+  height: 8px; border-radius: 4px;
+  background: var(--surface3); overflow: hidden; margin-top: 6px;
+}
+.fraud-score-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+.score-low { background: var(--green); }
+.score-medium { background: var(--yellow); }
+.score-high { background: var(--orange); }
+.score-critical { background: var(--red); }
+
+/* ─── SEARCH BAR ─── */
+.search-bar {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 0 14px;
+  transition: border-color 0.2s;
+}
+.search-bar:focus-within { border-color: var(--accent); }
+.search-bar input {
+  border: none; background: none; padding: 10px 0;
+  color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+  outline: none; flex: 1;
+}
+.search-bar span { color: var(--text3); }
+
+/* ─── RISK INDICATOR ─── */
+.risk-meter {
+  display: flex; align-items: center; gap: 10px; margin-top: 8px;
+}
+.risk-bar-container { flex: 1; height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.risk-bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+.risk-number { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; min-width: 32px; }
+
+/* ─── TIMELINE ─── */
+.timeline { position: relative; padding-left: 24px; }
+.timeline::before { content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.timeline-item { position: relative; margin-bottom: 20px; }
+.timeline-item::before {
+  content: ''; position: absolute; left: -20px; top: 4px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--bg);
+  box-shadow: 0 0 8px rgba(59,130,246,0.5);
+}
+.timeline-item.danger::before { background: var(--red); box-shadow: 0 0 8px rgba(239,68,68,0.5); }
+.timeline-item.warning::before { background: var(--yellow); box-shadow: 0 0 8px rgba(245,158,11,0.5); }
+.timeline-time { font-size: 11px; color: var(--text3); margin-bottom: 2px; }
+.timeline-text { font-size: 13px; color: var(--text2); }
+.timeline-text strong { color: var(--text); }
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; backdrop-filter: blur(4px);
+  animation: fadeIn 0.2s ease;
+}
+.modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 20px; padding: 32px; width: 560px; max-width: 95vw;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 40px 80px rgba(0,0,0,0.6), 0 0 60px var(--glow);
+  animation: fadeUp 0.3s ease;
+}
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+.modal-close {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text2); width: 32px; height: 32px; border-radius: 8px;
+  cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.modal-close:hover { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.3); color: var(--red); }
+
+/* ─── TABS ─── */
+.tabs { display: flex; gap: 4px; margin-bottom: 24px; background: var(--surface2); padding: 4px; border-radius: 12px; width: fit-content; }
+.tab {
+  padding: 8px 16px; border-radius: 9px; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--text2); transition: all 0.2s;
+}
+.tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+
+/* ─── PILL FILTERS ─── */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.filter-pill {
+  padding: 6px 14px; border-radius: 20px; cursor: pointer;
+  font-size: 12px; font-weight: 500; transition: all 0.2s;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text2);
+}
+.filter-pill.active { background: rgba(59,130,246,0.15); border-color: var(--accent); color: var(--accent2); }
+
+/* ─── ANIMATIONS ─── */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+@keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+.pulse { animation: pulse 2s infinite; }
+
+/* ─── EMPTY STATE ─── */
+.empty-state { text-align: center; padding: 48px 24px; }
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+.empty-state p { color: var(--text2); font-size: 14px; }
+
+/* ─── TWO COLUMN ─── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--border2); }
+
+/* ─── TOAST ─── */
+#toastContainer {
+  position: fixed; bottom: 24px; right: 24px;
+  z-index: 1000; display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  padding: 14px 18px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border2);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  font-size: 13px; max-width: 320px;
+  display: flex; align-items: flex-start; gap: 10px;
+  animation: fadeUp 0.3s ease;
+  color: var(--text);
+}
+.toast.success { border-color: rgba(16,185,129,0.4); }
+.toast.error { border-color: rgba(239,68,68,0.4); }
+.toast.warning { border-color: rgba(245,158,11,0.4); }
+
+/* ─── QR CODE ─── */
+.qr-placeholder {
+  width: 120px; height: 120px; background: #fff; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto; padding: 8px;
+}
+.qr-grid { display: grid; grid-template-columns: repeat(10,1fr); gap: 1px; width: 100%; height: 100%; }
+.qr-cell { border-radius: 1px; }
+
+/* ─── CHART BARS ─── */
+.bar-chart { display: flex; gap: 8px; align-items: flex-end; height: 100px; padding: 0 4px; }
+.bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bar { width: 100%; background: linear-gradient(180deg, var(--accent), #1d4ed8); border-radius: 4px 4px 0 0; transition: height 0.5s ease; min-height: 4px; }
+.bar-label { font-size: 9px; color: var(--text3); }
+.bar-val { font-size: 10px; color: var(--text2); font-family: 'JetBrains Mono', monospace; }
+</style>
+</head>
+<body>
+
+<!-- ─── LOGIN PAGE ─── -->
+<div id="loginPage">
+  <div class="login-card" id="loginCard">
+    <div class="login-logo">
+      <div class="shield-icon">🛡️</div>
+      <h1>Pharma<span>Shield</span></h1>
+    </div>
+    <div id="loginForm">
+      <p class="login-title">Welcome back</p>
+      <p class="login-sub">Sign in to access the fraud detection system</p>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="doctor@hospital.com" value="admin@pharmashield.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" value="admin123">
+      </div>
+      <div class="form-group">
+        <label>Role</label>
+        <select id="loginRole">
+          <option value="admin">Administrator</option>
+          <option value="doctor">Doctor</option>
+          <option value="pharmacist">Pharmacist</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-full" onclick="doLogin()">🔐 Sign In Securely</button>
+      <div id="loginError" class="error-msg"></div>
+      <div class="login-toggle">Don't have an account? <a onclick="showRegister()">Register here</a></div>
+    </div>
+    <div id="registerForm" style="display:none;">
+      <p class="login-title">Create Account</p>
+      <p class="login-sub">Register as a healthcare professional</p>
+      <div class="form-group"><label>Full Name</label><input type="text" id="regName" placeholder="Dr. John Smith"></div>
+      <div class="form-group"><label>Email</label><input type="email" id="regEmail" placeholder="doctor@hospital.com"></div>
+      <div class="form-group"><label>Password</label><input type="password" id="regPassword" placeholder="Min. 6 characters"></div>
+      <div class="form-group"><label>Role</label><select id="regRole"><option value="doctor">Doctor</option><option value="pharmacist">Pharmacist</option><option value="admin">Administrator</option></select></div>
+      <div class="form-group"><label>License / Employee ID</label><input type="text" id="regLicense" placeholder="MED-12345"></div>
+      <button class="btn btn-primary btn-full" onclick="doRegister()">✅ Create Account</button>
+      <div id="regMsg" class="success-msg"></div>
+      <div class="login-toggle">Already have an account? <a onclick="showLogin()">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MAIN APP ─── -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <div class="shield">🛡️</div>
+      <h2>Pharma<span>Shield</span></h2>
+    </div>
+    <div class="sidebar-user">
+      <div class="user-name" id="sidebarName">Loading...</div>
+      <div class="user-role" id="sidebarRole">—</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Main</div>
+      <div class="nav-item active" onclick="navigate('dashboard')"><span class="nav-icon">📊</span> Dashboard</div>
+      <div class="nav-item" onclick="navigate('prescriptions')"><span class="nav-icon">📋</span> Prescriptions <span class="badge" id="alertBadge">0</span></div>
+      <div class="nav-item" onclick="navigate('fraud')"><span class="nav-icon">🚨</span> Fraud Alerts</div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Management</div>
+      <div class="nav-item" onclick="navigate('patients')"><span class="nav-icon">👤</span> Patients</div>
+      <div class="nav-item" onclick="navigate('doctors')"><span class="nav-icon">🩺</span> Doctors</div>
+      <div class="nav-item" onclick="navigate('pharmacies')"><span class="nav-icon">🏥</span> Pharmacies</div>
+    </div>
+    <div class="nav-section" id="adminNav">
+      <div class="nav-label">Admin</div>
+      <div class="nav-item" onclick="navigate('users')"><span class="nav-icon">👥</span> Users</div>
+      <div class="nav-item" onclick="navigate('reports')"><span class="nav-icon">📈</span> Reports</div>
+    </div>
+    <div class="sidebar-footer">
+      <button class="logout-btn" onclick="doLogout()">🚪 Sign Out</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <!-- ─── DASHBOARD ─── -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <h1>Dashboard</h1>
+        <p>System overview and real-time fraud monitoring</p>
+      </div>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">🚨 Recent Fraud Alerts</div><div class="card-sub">High-risk prescriptions flagged</div></div>
+            <button class="btn btn-outline" style="font-size:12px;padding:6px 12px;" onclick="navigate('fraud')">View All</button>
+          </div>
+          <div id="dashFraudList"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div><div class="card-title">📋 Latest Prescriptions</div><div class="card-sub">Recently submitted entries</div></div>
+          </div>
+          <div id="dashPrescList"></div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📊 Weekly Fraud Trends</div></div>
+          <div class="bar-chart" id="trendChart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🕐 Activity Log</div></div>
+          <div class="timeline" id="activityLog"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PRESCRIPTIONS ─── -->
+    <div class="page" id="page-prescriptions">
+      <div class="page-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><h1>Prescriptions</h1><p>Add, verify, and manage prescription records</p></div>
+          <button class="btn btn-primary" onclick="openAddPrescription()">➕ New Prescription</button>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap;">
+          <div class="search-bar" style="flex:1;min-width:200px;">
+            <span>🔍</span><input type="text" id="prescSearch" placeholder="Search by patient, doctor, or drug..." oninput="renderPrescriptions()">
+          </div>
+          <select style="padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;" id="prescFilter" onchange="renderPrescriptions()">
+            <option value="all">All Status</option>
+            <option value="verified">Verified</option>
+            <option value="pending">Pending</option>
+            <option value="flagged">Flagged</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Rx ID</th><th>Patient</th><th>Doctor</th><th>Drug</th><th>Dosage</th><th>Pharmacy</th><th>Date</th><th>Risk Score</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="prescBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── FRAUD ALERTS ─── -->
+    <div class="page" id="page-fraud">
+      <div class="page-header"><h1>Fraud Alerts</h1><p>Detected anomalies and flagged prescriptions</p></div>
+      <div class="stat-grid" style="grid-template-columns:repeat(3,1fr);" id="fraudStats"></div>
+      <div class="filters" id="fraudFilters">
+        <div class="filter-pill active" onclick="filterFraud('all',this)">All</div>
+        <div class="filter-pill" onclick="filterFraud('duplicate',this)">Duplicate Rx</div>
+        <div class="filter-pill" onclick="filterFraud('dosage',this)">Abnormal Dosage</div>
+        <div class="filter-pill" onclick="filterFraud('frequency',this)">High Frequency</div>
+        <div class="filter-pill" onclick="filterFraud('identity',this)">Identity Mismatch</div>
+      </div>
+      <div id="fraudAlertList"></div>
+    </div>
+
+    <!-- ─── PATIENTS ─── -->
+    <div class="page" id="page-patients">
+      <div class="page-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><h1>Patient Records</h1><p>Manage patient database</p></div>
+          <button class="btn btn-primary" onclick="openAddPatient()">➕ Add Patient</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="search-bar" style="margin-bottom:16px;">
+          <span>🔍</span><input type="text" id="patSearch" placeholder="Search patients..." oninput="renderPatients()">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>DOB</th><th>Blood Type</th><th>Contact</th><th>Prescriptions</th><th>Risk Level</th><th>Actions</th></tr></thead>
+            <tbody id="patBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── DOCTORS ─── -->
+    <div class="page" id="page-doctors">
+      <div class="page-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><h1>Doctor Registry</h1><p>Verified healthcare professionals</p></div>
+          <button class="btn btn-primary" onclick="openAddDoctor()">➕ Add Doctor</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>License</th><th>Name</th><th>Specialization</th><th>Hospital</th><th>Contact</th><th>Rx Count</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="docBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── PHARMACIES ─── -->
+    <div class="page" id="page-pharmacies">
+      <div class="page-header">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div><h1>Pharmacy Network</h1><p>Registered pharmacy locations</p></div>
+          <button class="btn btn-primary" onclick="openAddPharmacy()">➕ Add Pharmacy</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Location</th><th>Contact</th><th>Dispenses</th><th>Fraud Alerts</th><th>Status</th></tr></thead>
+            <tbody id="pharmaBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── USERS ─── -->
+    <div class="page" id="page-users">
+      <div class="page-header"><h1>User Management</h1><p>System accounts and access control</p></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>License</th><th>Joined</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="userBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ─── REPORTS ─── -->
+    <div class="page" id="page-reports">
+      <div class="page-header"><h1>Analytics & Reports</h1><p>System-wide fraud detection metrics</p></div>
+      <div class="stat-grid" id="reportStats"></div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header"><div class="card-title">📊 Fraud by Category</div></div>
+          <div id="fraudCategoryChart"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">🏥 Top Flagged Pharmacies</div></div>
+          <div id="topPharmacies"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">📋 Audit Export</div></div>
+        <p style="color:var(--text2);font-size:13px;margin-bottom:16px;">Export system records for regulatory compliance and audit purposes.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-outline" onclick="exportCSV()">📥 Export Prescriptions CSV</button>
+          <button class="btn btn-outline" onclick="exportAuditLog()">📥 Export Audit Log</button>
+          <button class="btn btn-outline" onclick="window.print()">🖨️ Print Report</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MODALS ─── -->
+<div id="modalContainer"></div>
+<div id="toastContainer"></div>
+
+<script>
+// ════════════════════════════════════════
+//  DATA STORE (localStorage)
+// ════════════════════════════════════════
+const DB = {
+  get(k) { try { return JSON.parse(localStorage.getItem('ps_'+k)) || []; } catch { return []; } },
+  set(k,v) { localStorage.setItem('ps_'+k, JSON.stringify(v)); },
+  getObj(k) { try { return JSON.parse(localStorage.getItem('ps_'+k)) || {}; } catch { return {}; } },
+  setObj(k,v) { localStorage.setItem('ps_'+k, JSON.stringify(v)); }
+};
+
+let currentUser = null;
+let currentFraudFilter = 'all';
+
+// ════════════════════════════════════════
+//  SEED DATA
+// ════════════════════════════════════════
+function seedData() {
+  if (DB.get('seeded').length) return;
+
+  // Users
+  DB.set('users', [
+    { id:'U001', name:'Dr. Admin User', email:'admin@pharmashield.com', password:'admin123', role:'admin', license:'ADMIN-001', joined:'2024-01-01', status:'active' },
+    { id:'U002', name:'Dr. Sarah Mitchell', email:'doctor@hospital.com', password:'doctor123', role:'doctor', license:'MED-45231', joined:'2024-02-15', status:'active' },
+    { id:'U003', name:'James Pharmacy', email:'pharma@rx.com', password:'pharma123', role:'pharmacist', license:'PHR-78920', joined:'2024-03-01', status:'active' }
+  ]);
+
+  // Patients
+  DB.set('patients', [
+    { id:'P001', name:'Alice Johnson', dob:'1985-04-12', blood:'A+', contact:'9876543210', address:'123 Oak St, Springfield', allergies:'Penicillin', status:'active' },
+    { id:'P002', name:'Robert Chen', dob:'1972-09-25', blood:'O-', contact:'9876543211', address:'456 Maple Ave, Chicago', allergies:'None', status:'active' },
+    { id:'P003', name:'Maria Santos', dob:'1990-11-03', blood:'B+', contact:'9876543212', address:'789 Pine Rd, Dallas', allergies:'Sulfa', status:'active' },
+    { id:'P004', name:'James Wilson', dob:'1965-07-18', blood:'AB+', contact:'9876543213', address:'321 Elm St, Austin', allergies:'Aspirin', status:'active' },
+    { id:'P005', name:'Emily Parker', dob:'1998-02-28', blood:'A-', contact:'9876543214', address:'654 Cedar Ln, Seattle', allergies:'None', status:'active' },
+    { id:'P006', name:'David Kim', dob:'1980-06-14', blood:'B-', contact:'9876543215', address:'987 Birch Blvd, Boston', allergies:'Codeine', status:'flagged' },
+  ]);
+
+  // Doctors
+  DB.set('doctors', [
+    { id:'D001', license:'MED-45231', name:'Dr. Sarah Mitchell', spec:'General Physician', hospital:'City Medical Center', contact:'9812345678', status:'verified' },
+    { id:'D002', license:'MED-78654', name:'Dr. Arjun Patel', spec:'Cardiologist', hospital:'Apollo Hospital', contact:'9812345679', status:'verified' },
+    { id:'D003', license:'MED-23190', name:'Dr. Lisa Wong', spec:'Psychiatrist', hospital:'Mental Health Institute', contact:'9812345680', status:'verified' },
+    { id:'D004', license:'MED-91023', name:'Dr. Marcus Bell', spec:'Orthopedics', hospital:'Bone & Joint Clinic', contact:'9812345681', status:'verified' },
+    { id:'D005', license:'MED-FAKE1', name:'Dr. Unknown Person', spec:'General', hospital:'Unknown Clinic', contact:'9999999999', status:'unverified' },
+  ]);
+
+  // Pharmacies
+  DB.set('pharmacies', [
+    { id:'PH001', name:'MediCare Pharmacy', location:'Downtown, Springfield', contact:'9900001111', status:'active' },
+    { id:'PH002', name:'HealthPlus Drugs', location:'Westside, Chicago', contact:'9900002222', status:'active' },
+    { id:'PH003', name:'QuickRx Store', location:'Northpark, Dallas', contact:'9900003333', status:'active' },
+    { id:'PH004', name:'CityPharm Express', location:'East End, Austin', contact:'9900004444', status:'suspended' },
+  ]);
+
+  // Prescriptions with realistic fraud flags
+  DB.set('prescriptions', [
+    { id:'RX001', patientId:'P001', patientName:'Alice Johnson', doctorId:'D001', doctorName:'Dr. Sarah Mitchell', drug:'Amoxicillin', dosage:'500mg', qty:20, pharmacy:'PH001', date:'2025-03-10', status:'verified', fraudScore:5, flags:[], notes:'Routine bacterial infection' },
+    { id:'RX002', patientId:'P002', patientName:'Robert Chen', doctorId:'D002', doctorName:'Dr. Arjun Patel', drug:'Atenolol', dosage:'50mg', qty:30, pharmacy:'PH001', date:'2025-03-12', status:'verified', fraudScore:8, flags:[], notes:'Hypertension management' },
+    { id:'RX003', patientId:'P003', patientName:'Maria Santos', doctorId:'D003', doctorName:'Dr. Lisa Wong', drug:'Alprazolam', dosage:'2mg', qty:90, pharmacy:'PH002', date:'2025-03-14', status:'flagged', fraudScore:78, flags:['dosage','quantity'], notes:'HIGH DOSAGE - Controlled substance limit exceeded' },
+    { id:'RX004', patientId:'P001', patientName:'Alice Johnson', doctorId:'D001', doctorName:'Dr. Sarah Mitchell', drug:'Amoxicillin', dosage:'500mg', qty:20, pharmacy:'PH003', date:'2025-03-14', status:'flagged', fraudScore:92, flags:['duplicate'], notes:'DUPLICATE - Same drug prescribed 4 days ago' },
+    { id:'RX005', patientId:'P004', patientName:'James Wilson', doctorId:'D004', doctorName:'Dr. Marcus Bell', drug:'Oxycodone', dosage:'10mg', qty:60, pharmacy:'PH002', date:'2025-03-15', status:'flagged', fraudScore:85, flags:['dosage','frequency'], notes:'HIGH RISK - Opioid prescription, high quantity' },
+    { id:'RX006', patientId:'P005', patientName:'Emily Parker', doctorId:'D001', doctorName:'Dr. Sarah Mitchell', drug:'Metformin', dosage:'500mg', qty:90, pharmacy:'PH001', date:'2025-03-16', status:'verified', fraudScore:10, flags:[], notes:'Diabetes management' },
+    { id:'RX007', patientId:'P006', patientName:'David Kim', doctorId:'D005', doctorName:'Dr. Unknown Person', drug:'Tramadol', dosage:'100mg', qty:50, pharmacy:'PH004', date:'2025-03-17', status:'flagged', fraudScore:96, flags:['identity','dosage'], notes:'CRITICAL - Unverified doctor, suspended pharmacy' },
+    { id:'RX008', patientId:'P003', patientName:'Maria Santos', doctorId:'D003', doctorName:'Dr. Lisa Wong', drug:'Diazepam', dosage:'10mg', qty:60, pharmacy:'PH002', date:'2025-03-17', status:'flagged', fraudScore:72, flags:['frequency'], notes:'WARNING - Multiple controlled substance prescriptions this week' },
+    { id:'RX009', patientId:'P002', patientName:'Robert Chen', doctorId:'D002', doctorName:'Dr. Arjun Patel', drug:'Lisinopril', dosage:'10mg', qty:30, pharmacy:'PH001', date:'2025-03-18', status:'pending', fraudScore:15, flags:[], notes:'BP medication' },
+    { id:'RX010', patientId:'P004', patientName:'James Wilson', doctorId:'D004', doctorName:'Dr. Marcus Bell', drug:'Ibuprofen', dosage:'400mg', qty:20, pharmacy:'PH003', date:'2025-03-19', status:'verified', fraudScore:3, flags:[], notes:'Pain management post-surgery' },
+  ]);
+
+  // Activity log
+  DB.set('activity', [
+    { type:'danger', text:'<strong>CRITICAL ALERT:</strong> Unverified doctor prescription flagged for David Kim', time:'2 minutes ago' },
+    { type:'warning', text:'<strong>DUPLICATE DETECTED:</strong> Alice Johnson - Amoxicillin refill too soon', time:'15 minutes ago' },
+    { type:'warning', text:'<strong>HIGH DOSAGE:</strong> Alprazolam 2mg for Maria Santos flagged', time:'42 minutes ago' },
+    { type:'normal', text:'<strong>Verified:</strong> Emily Parker prescription RX006 cleared', time:'1 hour ago' },
+    { type:'normal', text:'<strong>New Rx:</strong> Robert Chen submitted RX009 for review', time:'2 hours ago' },
+    { type:'danger', text:'<strong>OPIOID ALERT:</strong> Oxycodone high-quantity prescription flagged', time:'3 hours ago' },
+  ]);
+
+  DB.set('seeded', [true]);
+}
+
+// ════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════
+function showRegister() { document.getElementById('loginForm').style.display='none'; document.getElementById('registerForm').style.display='block'; }
+function showLogin() { document.getElementById('registerForm').style.display='none'; document.getElementById('loginForm').style.display='block'; }
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value.trim();
+  const role = document.getElementById('loginRole').value;
+  const users = DB.get('users');
+  const user = users.find(u => u.email === email && u.password === pass && u.role === role);
+  if (!user) { document.getElementById('loginError').textContent = '⚠️ Invalid credentials or role mismatch.'; return; }
+  currentUser = user;
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('sidebarName').textContent = user.name;
+  const roleEl = document.getElementById('sidebarRole');
+  roleEl.textContent = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+  roleEl.className = 'user-role role-' + user.role;
+  document.getElementById('adminNav').style.display = user.role === 'admin' ? 'block' : 'none';
+  refreshAll();
+  showToast('Welcome, ' + user.name.split(' ')[0] + '!', 'success');
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPassword').value.trim();
+  const role = document.getElementById('regRole').value;
+  const license = document.getElementById('regLicense').value.trim();
+  if (!name||!email||!pass||!license) { document.getElementById('regMsg').className='error-msg'; document.getElementById('regMsg').textContent='Please fill all fields.'; return; }
+  if (pass.length < 6) { document.getElementById('regMsg').className='error-msg'; document.getElementById('regMsg').textContent='Password must be 6+ characters.'; return; }
+  const users = DB.get('users');
+  if (users.find(u=>u.email===email)) { document.getElementById('regMsg').className='error-msg'; document.getElementById('regMsg').textContent='Email already registered.'; return; }
+  const newUser = { id:'U'+Date.now(), name, email, password:pass, role, license, joined:new Date().toISOString().split('T')[0], status:'active' };
+  users.push(newUser);
+  DB.set('users', users);
+  document.getElementById('regMsg').className='success-msg';
+  document.getElementById('regMsg').textContent='✅ Account created! You can now sign in.';
+  setTimeout(showLogin, 1500);
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('loginError').textContent = '';
+}
+
+// ════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event?.currentTarget?.classList.add('active');
+  renderPage(page);
+}
+
+function renderPage(p) {
+  if (p==='dashboard') renderDashboard();
+  else if (p==='prescriptions') renderPrescriptions();
+  else if (p==='fraud') renderFraud();
+  else if (p==='patients') renderPatients();
+  else if (p==='doctors') renderDoctors();
+  else if (p==='pharmacies') renderPharmacies();
+  else if (p==='users') renderUsers();
+  else if (p==='reports') renderReports();
+}
+
+function refreshAll() { renderDashboard(); updateBadge(); }
+
+// ════════════════════════════════════════
+//  FRAUD DETECTION ENGINE
+// ════════════════════════════════════════
+function analyzePrescription(rx, allRx) {
+  let score = 0; let flags = []; let notes = [];
+  const patRx = allRx.filter(r => r.patientId === rx.patientId && r.id !== rx.id);
+  const doctors = DB.get('doctors');
+  const pharmacies = DB.get('pharmacies');
+  const doc = doctors.find(d => d.id === rx.doctorId);
+  const ph = pharmacies.find(p => p.id === rx.pharmacy);
+
+  // Check doctor validity
+  if (!doc || doc.status === 'unverified') { score += 40; flags.push('identity'); notes.push('Unverified/unknown doctor'); }
+
+  // Check pharmacy status
+  if (!ph || ph.status === 'suspended') { score += 30; flags.push('identity'); notes.push('Suspended or unknown pharmacy'); }
+
+  // Duplicate check (same drug within 7 days)
+  const recent = patRx.filter(r => r.drug === rx.drug && daysDiff(r.date, rx.date) <= 7);
+  if (recent.length > 0) { score += 35; flags.push('duplicate'); notes.push('Duplicate: same drug within 7 days'); }
+
+  // High-frequency prescriptions (>3 Rx for same patient in 7 days)
+  const recentAll = patRx.filter(r => daysDiff(r.date, rx.date) <= 7);
+  if (recentAll.length >= 3) { score += 20; flags.push('frequency'); notes.push('High frequency: 3+ prescriptions in 7 days'); }
+
+  // Controlled substances dosage checks
+  const controlledMap = { 'Alprazolam':1, 'Diazepam':10, 'Oxycodone':5, 'Tramadol':50, 'Codeine':30, 'Morphine':10, 'Fentanyl':25 };
+  const dosageNum = parseInt(rx.dosage);
+  if (controlledMap[rx.drug] && dosageNum > controlledMap[rx.drug]) { score += 25; flags.push('dosage'); notes.push('Controlled substance dosage exceeds threshold'); }
+
+  // High quantity
+  if (rx.qty > 60) { score += 15; flags.push('quantity'); notes.push('Unusually large quantity dispensed'); }
+  if (rx.qty > 90) { score += 20; }
+
+  score = Math.min(score, 99);
+  return { score, flags: [...new Set(flags)], notes: notes.join('; ') };
+}
+
+function daysDiff(d1, d2) {
+  const t1 = new Date(d1); const t2 = new Date(d2);
+  return Math.abs((t1-t2)/(1000*60*60*24));
+}
+
+function getFraudLevel(score) {
+  if (score >= 75) return 'critical';
+  if (score >= 50) return 'high';
+  if (score >= 25) return 'medium';
+  return 'low';
+}
+
+// ════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════
+function renderDashboard() {
+  const rxs = DB.get('prescriptions');
+  const pats = DB.get('patients');
+  const flagged = rxs.filter(r=>r.status==='flagged');
+  const verified = rxs.filter(r=>r.status==='verified');
+
+  document.getElementById('statGrid').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-label">Total Prescriptions</div><div class="stat-value">${rxs.length}</div><div class="stat-sub">+${rxs.filter(r=>r.date>=today(-7)).length} this week</div></div>
+    <div class="stat-card red-card"><div class="stat-icon">🚨</div><div class="stat-label">Fraud Alerts</div><div class="stat-value" style="color:var(--red)">${flagged.length}</div><div class="stat-sub">${Math.round(flagged.length/rxs.length*100)}% flagged rate</div></div>
+    <div class="stat-card green-card"><div class="stat-icon">✅</div><div class="stat-label">Verified Rx</div><div class="stat-value" style="color:var(--green)">${verified.length}</div><div class="stat-sub">${Math.round(verified.length/rxs.length*100)}% clearance rate</div></div>
+    <div class="stat-card yellow-card"><div class="stat-icon">👥</div><div class="stat-label">Active Patients</div><div class="stat-value">${pats.length}</div><div class="stat-sub">${pats.filter(p=>p.status==='flagged').length} at-risk patients</div></div>
+  `;
+
+  // Fraud list
+  const topFraud = flagged.slice(0,4);
+  document.getElementById('dashFraudList').innerHTML = topFraud.length ? topFraud.map(r=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div>
+        <div style="font-size:13px;font-weight:500;">${r.patientName}</div>
+        <div style="font-size:11px;color:var(--text3);">${r.drug} · ${r.doctorName}</div>
+      </div>
+      <div style="text-align:right;">
+        <span class="badge-status badge-${getFraudLevel(r.fraudScore)}"><span class="dot"></span>${r.fraudScore}%</span>
+        <div style="font-size:10px;color:var(--text3);margin-top:3px;">${r.date}</div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty-state"><div class="empty-icon">✅</div><p>No fraud alerts</p></div>';
+
+  // Recent Rx
+  const recent = [...rxs].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);
+  document.getElementById('dashPrescList').innerHTML = recent.map(r=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div>
+        <div style="font-size:13px;font-weight:500;">${r.id}: ${r.drug}</div>
+        <div style="font-size:11px;color:var(--text3);">${r.patientName}</div>
+      </div>
+      <span class="badge-status badge-${r.status}">${r.status}</span>
+    </div>
+  `).join('');
+
+  // Trend chart
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const vals = [3,5,2,8,6,4,7];
+  document.getElementById('trendChart').innerHTML = days.map((d,i)=>`
+    <div class="bar-item">
+      <div class="bar-val">${vals[i]}</div>
+      <div class="bar" style="height:${vals[i]*10}px;${vals[i]>6?'background:linear-gradient(180deg,var(--red),#991b1b);':''}"></div>
+      <div class="bar-label">${d}</div>
+    </div>
+  `).join('');
+
+  // Activity
+  const acts = DB.get('activity');
+  document.getElementById('activityLog').innerHTML = acts.map(a=>`
+    <div class="timeline-item ${a.type}">
+      <div class="timeline-time">${a.time}</div>
+      <div class="timeline-text">${a.text}</div>
+    </div>
+  `).join('');
+}
+
+function today(offsetDays=0) {
+  const d = new Date(); d.setDate(d.getDate()+offsetDays);
+  return d.toISOString().split('T')[0];
+}
+
+function updateBadge() {
+  const flagged = DB.get('prescriptions').filter(r=>r.status==='flagged').length;
+  document.getElementById('alertBadge').textContent = flagged;
+}
+
+// ════════════════════════════════════════
+//  PRESCRIPTIONS
+// ════════════════════════════════════════
+function renderPrescriptions() {
+  const rxs = DB.get('prescriptions');
+  const search = document.getElementById('prescSearch')?.value.toLowerCase() || '';
+  const filter = document.getElementById('prescFilter')?.value || 'all';
+  let filtered = rxs.filter(r => {
+    const matchSearch = !search || r.patientName.toLowerCase().includes(search) || r.doctorName.toLowerCase().includes(search) || r.drug.toLowerCase().includes(search) || r.id.toLowerCase().includes(search);
+    const matchFilter = filter==='all' || r.status===filter;
+    return matchSearch && matchFilter;
+  });
+
+  document.getElementById('prescBody').innerHTML = filtered.length ? filtered.map(r => `
+    <tr>
+      <td><span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2);">${r.id}</span></td>
+      <td>${r.patientName}</td>
+      <td>${r.doctorName}</td>
+      <td><strong>${r.drug}</strong></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${r.dosage}</td>
+      <td style="font-size:12px;color:var(--text2);">${r.pharmacy}</td>
+      <td style="font-size:12px;color:var(--text2);">${r.date}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="risk-number" style="color:${r.fraudScore>=75?'var(--red)':r.fraudScore>=50?'var(--orange)':r.fraudScore>=25?'var(--yellow)':'var(--green)'}">${r.fraudScore}</span>
+          <div class="risk-bar-container" style="width:60px;"><div class="risk-bar-fill score-${getFraudLevel(r.fraudScore)}" style="width:${r.fraudScore}%"></div></div>
+        </div>
+      </td>
+      <td><span class="badge-status badge-${r.status}"><span class="dot"></span>${r.status}</span></td>
+      <td>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-outline" style="padding:5px 10px;font-size:11px;" onclick="viewRx('${r.id}')">👁 View</button>
+          ${r.status==='pending'?`<button class="btn btn-success" style="padding:5px 10px;font-size:11px;" onclick="verifyRx('${r.id}')">✓ Verify</button>`:''}
+          ${currentUser?.role==='admin'?`<button class="btn btn-danger" style="padding:5px 10px;font-size:11px;" onclick="deleteRx('${r.id}')">✗</button>`:''}
+        </div>
+      </td>
+    </tr>
+  `).join('') : `<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">📋</div><p>No prescriptions found</p></div></td></tr>`;
+}
+
+function viewRx(id) {
+  const rxs = DB.get('prescriptions');
+  const r = rxs.find(x=>x.id===id);
+  if (!r) return;
+  const level = getFraudLevel(r.fraudScore);
+  showModal(`<div class="modal-header"><div class="modal-title">🔍 Prescription Detail</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="alert alert-${level==='critical'||level==='high'?'danger':level==='medium'?'warning':'success'}">
+      <span class="alert-icon">${r.fraudScore>=75?'🚨':r.fraudScore>=50?'⚠️':r.fraudScore>=25?'⚡':'✅'}</span>
+      <div class="alert-content"><strong>Fraud Risk Score: ${r.fraudScore}/100 — ${level.toUpperCase()}</strong>${r.notes?`<div style="margin-top:4px;">${r.notes}</div>`:''}</div>
+    </div>
+    <div class="form-grid">
+      <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">RX ID</div><div style="font-family:'JetBrains Mono',monospace;">${r.id}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Date</div><div>${r.date}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Patient</div><div>${r.patientName}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Doctor</div><div>${r.doctorName}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Drug</div><div><strong>${r.drug}</strong></div></div>
+      <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Dosage & Qty</div><div style="font-family:'JetBrains Mono',monospace;">${r.dosage} × ${r.qty}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Pharmacy</div><div>${r.pharmacy}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);margin-bottom:4px;">Status</div><div><span class="badge-status badge-${r.status}">${r.status}</span></div></div>
+    </div>
+    ${r.flags.length?`<div style="margin-top:16px;"><div style="font-size:11px;color:var(--text3);margin-bottom:8px;">FRAUD FLAGS DETECTED</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${r.flags.map(f=>`<span class="badge-status badge-critical">🚩 ${f}</span>`).join('')}</div></div>`:''}
+    <div style="margin-top:20px;display:flex;gap:10px;justify-content:flex-end;">
+      ${r.status!=='verified'?`<button class="btn btn-success" onclick="verifyRx('${r.id}');closeModal()">✅ Mark Verified</button>`:''}
+      <button class="btn btn-outline" onclick="closeModal()">Close</button>
+    </div>
+  `);
+}
+
+function verifyRx(id) {
+  const rxs = DB.get('prescriptions');
+  const i = rxs.findIndex(r=>r.id===id);
+  if (i>=0) { rxs[i].status='verified'; rxs[i].fraudScore=Math.max(rxs[i].fraudScore-20,5); DB.set('prescriptions',rxs); }
+  renderPrescriptions(); updateBadge(); showToast('Prescription verified successfully.','success');
+  addActivity('normal', `<strong>Verified:</strong> Prescription ${id} marked as cleared`);
+}
+
+function deleteRx(id) {
+  if (!confirm('Delete this prescription permanently?')) return;
+  DB.set('prescriptions', DB.get('prescriptions').filter(r=>r.id!==id));
+  renderPrescriptions(); updateBadge(); showToast('Prescription deleted.','success');
+}
+
+function openAddPrescription() {
+  const patients = DB.get('patients');
+  const doctors = DB.get('doctors');
+  const pharmacies = DB.get('pharmacies');
+  showModal(`<div class="modal-header"><div class="modal-title">➕ New Prescription</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Patient</label><select id="np_pat">${patients.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
+      <div class="form-group"><label>Doctor</label><select id="np_doc">${doctors.map(d=>`<option value="${d.id}">${d.name} (${d.status})</option>`).join('')}</select></div>
+      <div class="form-group"><label>Drug Name</label><input type="text" id="np_drug" placeholder="e.g. Amoxicillin"></div>
+      <div class="form-group"><label>Dosage</label><input type="text" id="np_dose" placeholder="e.g. 500mg"></div>
+      <div class="form-group"><label>Quantity</label><input type="number" id="np_qty" placeholder="30" min="1" max="200"></div>
+      <div class="form-group"><label>Pharmacy</label><select id="np_ph">${pharmacies.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
+      <div class="form-group form-span2"><label>Notes</label><input type="text" id="np_notes" placeholder="Clinical notes or diagnosis"></div>
+    </div>
+    <div id="np_analysis" style="margin-top:12px;"></div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitNewRx()">🔍 Analyze & Submit</button>
+    </div>
+  `);
+}
+
+function submitNewRx() {
+  const patId = document.getElementById('np_pat').value;
+  const docId = document.getElementById('np_doc').value;
+  const drug = document.getElementById('np_drug').value.trim();
+  const dose = document.getElementById('np_dose').value.trim();
+  const qty = parseInt(document.getElementById('np_qty').value);
+  const phId = document.getElementById('np_ph').value;
+  const notes = document.getElementById('np_notes').value.trim();
+  if (!drug||!dose||!qty) { showToast('Please fill all required fields.','error'); return; }
+
+  const patients = DB.get('patients'); const doctors = DB.get('doctors');
+  const pat = patients.find(p=>p.id===patId); const doc = doctors.find(d=>d.id===docId);
+  const rxs = DB.get('prescriptions');
+  const newRx = {
+    id:'RX'+String(rxs.length+1).padStart(3,'0'),
+    patientId:patId, patientName:pat.name,
+    doctorId:docId, doctorName:doc.name,
+    drug, dosage:dose, qty, pharmacy:phId,
+    date:new Date().toISOString().split('T')[0],
+    status:'pending', fraudScore:0, flags:[], notes
+  };
+
+  const analysis = analyzePrescription(newRx, rxs);
+  newRx.fraudScore = analysis.score;
+  newRx.flags = analysis.flags;
+  if (analysis.score >= 25) { newRx.status = 'flagged'; newRx.notes = analysis.notes; }
+  else if (analysis.score < 15) { newRx.status = 'verified'; }
+
+  rxs.push(newRx);
+  DB.set('prescriptions', rxs);
+
+  const level = getFraudLevel(analysis.score);
+  document.getElementById('np_analysis').innerHTML = `
+    <div class="alert alert-${analysis.score>=50?'danger':analysis.score>=25?'warning':'success'}">
+      <span class="alert-icon">${analysis.score>=75?'🚨':analysis.score>=50?'⚠️':analysis.score>=25?'⚡':'✅'}</span>
+      <div class="alert-content"><strong>Fraud Risk: ${analysis.score}/100 (${level.toUpperCase()})</strong>
+      ${analysis.notes?`<div style="margin-top:4px;font-size:12px;">${analysis.notes}</div>`:''}
+      ${analysis.flags.length?`<div style="margin-top:6px;display:flex;gap:4px;">${analysis.flags.map(f=>`<span class="badge-status badge-critical" style="font-size:10px;">🚩${f}</span>`).join('')}</div>`:''}
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text2);margin-top:8px;">Prescription ${newRx.id} submitted and ${newRx.status}.</p>
+  `;
+  if (analysis.score>=25) addActivity('danger', `<strong>FRAUD FLAG:</strong> New Rx ${newRx.id} for ${pat.name} — Score ${analysis.score}`);
+  else addActivity('normal', `<strong>Submitted:</strong> Rx ${newRx.id} for ${pat.name} — Cleared`);
+  renderPrescriptions(); updateBadge();
+}
+
+// ════════════════════════════════════════
+//  FRAUD ALERTS
+// ════════════════════════════════════════
+function renderFraud() {
+  const rxs = DB.get('prescriptions').filter(r=>r.status==='flagged');
+  const critical = rxs.filter(r=>r.fraudScore>=75);
+  const high = rxs.filter(r=>r.fraudScore>=50&&r.fraudScore<75);
+
+  document.getElementById('fraudStats').innerHTML = `
+    <div class="stat-card red-card"><div class="stat-icon">🔴</div><div class="stat-label">Critical</div><div class="stat-value" style="color:var(--red)">${critical.length}</div></div>
+    <div class="stat-card yellow-card"><div class="stat-icon">🟡</div><div class="stat-label">High Risk</div><div class="stat-value" style="color:var(--yellow)">${high.length}</div></div>
+    <div class="stat-card"><div class="stat-icon">🚩</div><div class="stat-label">Total Flagged</div><div class="stat-value">${rxs.length}</div></div>
+  `;
+
+  let filtered = rxs;
+  if (currentFraudFilter !== 'all') filtered = rxs.filter(r=>r.flags.includes(currentFraudFilter));
+
+  document.getElementById('fraudAlertList').innerHTML = filtered.length ? filtered.sort((a,b)=>b.fraudScore-a.fraudScore).map(r=>`
+    <div class="card" style="margin-bottom:12px;border-color:${r.fraudScore>=75?'rgba(239,68,68,0.3)':r.fraudScore>=50?'rgba(249,115,22,0.3)':'rgba(245,158,11,0.3)'};">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2);">${r.id}</span>
+            <span class="badge-status badge-${getFraudLevel(r.fraudScore)}"><span class="dot"></span>${getFraudLevel(r.fraudScore).toUpperCase()} RISK</span>
+            ${r.flags.map(f=>`<span class="badge-status badge-critical" style="font-size:10px;">🚩 ${f}</span>`).join('')}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;font-size:13px;">
+            <div><span style="color:var(--text3);font-size:11px;">PATIENT</span><br>${r.patientName}</div>
+            <div><span style="color:var(--text3);font-size:11px;">DOCTOR</span><br>${r.doctorName}</div>
+            <div><span style="color:var(--text3);font-size:11px;">DRUG / DOSE</span><br><strong>${r.drug}</strong> ${r.dosage} ×${r.qty}</div>
+          </div>
+          ${r.notes?`<div style="margin-top:10px;padding:8px 12px;background:rgba(239,68,68,0.07);border-radius:8px;font-size:12px;color:#fca5a5;">${r.notes}</div>`:''}
+          <div style="margin-top:10px;">
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px;"><span>Fraud Score</span><span>${r.fraudScore}/100</span></div>
+            <div class="fraud-score-bar"><div class="fraud-score-fill score-${getFraudLevel(r.fraudScore)}" style="width:${r.fraudScore}%"></div></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+          <div style="font-size:11px;color:var(--text3);">${r.date}</div>
+          <button class="btn btn-success" style="font-size:12px;padding:7px 14px;" onclick="verifyRx('${r.id}');renderFraud()">✅ Clear</button>
+          <button class="btn btn-outline" style="font-size:12px;padding:7px 14px;" onclick="viewRx('${r.id}')">👁 Details</button>
+        </div>
+      </div>
+    </div>
+  `).join('') : `<div class="empty-state"><div class="empty-icon">✅</div><p>No fraud alerts for this filter</p></div>`;
+}
+
+function filterFraud(type, el) {
+  currentFraudFilter = type;
+  document.querySelectorAll('#fraudFilters .filter-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  renderFraud();
+}
+
+// ════════════════════════════════════════
+//  PATIENTS
+// ════════════════════════════════════════
+function renderPatients() {
+  const pats = DB.get('patients');
+  const rxs = DB.get('prescriptions');
+  const search = document.getElementById('patSearch')?.value.toLowerCase()||'';
+  const filtered = pats.filter(p => !search || p.name.toLowerCase().includes(search) || p.id.toLowerCase().includes(search));
+  document.getElementById('patBody').innerHTML = filtered.map(p => {
+    const patRx = rxs.filter(r=>r.patientId===p.id);
+    const maxScore = patRx.length ? Math.max(...patRx.map(r=>r.fraudScore)) : 0;
+    const risk = getFraudLevel(maxScore);
+    return `<tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2);">${p.id}</td>
+      <td><strong>${p.name}</strong></td>
+      <td style="font-size:12px;">${p.dob}</td>
+      <td><span style="background:rgba(59,130,246,0.1);color:var(--accent2);padding:2px 8px;border-radius:4px;font-size:12px;">${p.blood}</span></td>
+      <td style="font-size:12px;">${p.contact}</td>
+      <td style="text-align:center;">${patRx.length}</td>
+      <td><span class="badge-status badge-${risk}">${risk}</span></td>
+      <td><button class="btn btn-outline" style="font-size:11px;padding:5px 10px;" onclick="viewPatient('${p.id}')">👁 View</button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">👤</div><p>No patients found</p></div></td></tr>`;
+}
+
+function viewPatient(id) {
+  const p = DB.get('patients').find(x=>x.id===id);
+  const rxs = DB.get('prescriptions').filter(r=>r.patientId===id);
+  if (!p) return;
+  showModal(`<div class="modal-header"><div class="modal-title">👤 Patient Profile</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="form-grid" style="margin-bottom:20px;">
+      <div><div style="font-size:11px;color:var(--text3);">Name</div><div style="font-size:15px;font-weight:600;">${p.name}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);">Date of Birth</div><div>${p.dob}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);">Blood Type</div><div>${p.blood}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);">Contact</div><div>${p.contact}</div></div>
+      <div class="form-span2"><div style="font-size:11px;color:var(--text3);">Address</div><div>${p.address}</div></div>
+      <div><div style="font-size:11px;color:var(--text3);">Allergies</div><div style="color:var(--red)">${p.allergies}</div></div>
+    </div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:12px;">Prescription History (${rxs.length})</div>
+    ${rxs.length?`<div class="table-wrap"><table><thead><tr><th>Rx ID</th><th>Drug</th><th>Dosage</th><th>Date</th><th>Risk</th><th>Status</th></tr></thead><tbody>${rxs.map(r=>`<tr><td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${r.id}</td><td>${r.drug}</td><td>${r.dosage}</td><td>${r.date}</td><td><span class="badge-status badge-${getFraudLevel(r.fraudScore)}">${r.fraudScore}</span></td><td><span class="badge-status badge-${r.status}">${r.status}</span></td></tr>`).join('')}</tbody></table></div>`:'<p style="color:var(--text3);font-size:13px;">No prescriptions on file.</p>'}
+    <div style="margin-top:16px;text-align:right;"><button class="btn btn-outline" onclick="closeModal()">Close</button></div>
+  `);
+}
+
+function openAddPatient() {
+  showModal(`<div class="modal-header"><div class="modal-title">➕ Add Patient</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group form-span2"><label>Full Name</label><input type="text" id="pa_name" placeholder="Patient full name"></div>
+      <div class="form-group"><label>Date of Birth</label><input type="date" id="pa_dob"></div>
+      <div class="form-group"><label>Blood Type</label><select id="pa_blood"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+      <div class="form-group"><label>Contact Number</label><input type="text" id="pa_contact" placeholder="10-digit number"></div>
+      <div class="form-group"><label>Allergies</label><input type="text" id="pa_allergy" placeholder="None / Drug names"></div>
+      <div class="form-group form-span2"><label>Address</label><input type="text" id="pa_addr" placeholder="Street, City"></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="savePatient()">Save Patient</button>
+    </div>
+  `);
+}
+
+function savePatient() {
+  const name=document.getElementById('pa_name').value.trim();
+  if (!name) { showToast('Name is required.','error'); return; }
+  const pats=DB.get('patients');
+  pats.push({ id:'P'+String(pats.length+1).padStart(3,'0'), name, dob:document.getElementById('pa_dob').value, blood:document.getElementById('pa_blood').value, contact:document.getElementById('pa_contact').value, address:document.getElementById('pa_addr').value, allergies:document.getElementById('pa_allergy').value||'None', status:'active' });
+  DB.set('patients',pats); closeModal(); renderPatients(); showToast('Patient added successfully.','success');
+}
+
+// ════════════════════════════════════════
+//  DOCTORS
+// ════════════════════════════════════════
+function renderDoctors() {
+  const docs = DB.get('doctors');
+  const rxs = DB.get('prescriptions');
+  document.getElementById('docBody').innerHTML = docs.map(d => {
+    const count = rxs.filter(r=>r.doctorId===d.id).length;
+    return `<tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2);">${d.license}</td>
+      <td><strong>${d.name}</strong></td>
+      <td style="font-size:12px;">${d.spec}</td>
+      <td style="font-size:12px;">${d.hospital}</td>
+      <td style="font-size:12px;">${d.contact}</td>
+      <td style="text-align:center;">${count}</td>
+      <td><span class="badge-status badge-${d.status==='verified'?'verified':'flagged'}">${d.status}</span></td>
+      <td><button class="btn btn-outline" style="font-size:11px;padding:5px 10px;" onclick="toggleDocStatus('${d.id}')">Toggle</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function toggleDocStatus(id) {
+  const docs=DB.get('doctors');
+  const i=docs.findIndex(d=>d.id===id);
+  if (i>=0) { docs[i].status=docs[i].status==='verified'?'unverified':'verified'; DB.set('doctors',docs); renderDoctors(); showToast('Doctor status updated.','success'); }
+}
+
+function openAddDoctor() {
+  showModal(`<div class="modal-header"><div class="modal-title">➕ Add Doctor</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="form-grid">
+      <div class="form-group"><label>Full Name</label><input type="text" id="dc_name" placeholder="Dr. Full Name"></div>
+      <div class="form-group"><label>License No.</label><input type="text" id="dc_lic" placeholder="MED-XXXXX"></div>
+      <div class="form-group"><label>Specialization</label><input type="text" id="dc_spec" placeholder="Cardiology, GP..."></div>
+      <div class="form-group"><label>Hospital / Clinic</label><input type="text" id="dc_hosp" placeholder="Hospital name"></div>
+      <div class="form-group"><label>Contact</label><input type="text" id="dc_contact" placeholder="10-digit number"></div>
+    </div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveDoctor()">Save Doctor</button>
+    </div>
+  `);
+}
+
+function saveDoctor() {
+  const name=document.getElementById('dc_name').value.trim(); const lic=document.getElementById('dc_lic').value.trim();
+  if (!name||!lic) { showToast('Name and license required.','error'); return; }
+  const docs=DB.get('doctors');
+  docs.push({ id:'D'+String(docs.length+1).padStart(3,'0'), license:lic, name, spec:document.getElementById('dc_spec').value, hospital:document.getElementById('dc_hosp').value, contact:document.getElementById('dc_contact').value, status:'unverified' });
+  DB.set('doctors',docs); closeModal(); renderDoctors(); showToast('Doctor added (pending verification).','success');
+}
+
+// ════════════════════════════════════════
+//  PHARMACIES
+// ════════════════════════════════════════
+function renderPharmacies() {
+  const phs = DB.get('pharmacies');
+  const rxs = DB.get('prescriptions');
+  document.getElementById('pharmaBody').innerHTML = phs.map(p => {
+    const dispenses = rxs.filter(r=>r.pharmacy===p.id).length;
+    const alerts = rxs.filter(r=>r.pharmacy===p.id&&r.status==='flagged').length;
+    return `<tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2);">${p.id}</td>
+      <td><strong>${p.name}</strong></td>
+      <td style="font-size:12px;">${p.location}</td>
+      <td style="font-size:12px;">${p.contact}</td>
+      <td style="text-align:center;">${dispenses}</td>
+      <td style="text-align:center;color:${alerts>0?'var(--red)':'var(--green)'};">${alerts}</td>
+      <td><span class="badge-status badge-${p.status==='active'?'verified':'flagged'}">${p.status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function openAddPharmacy() {
+  showModal(`<div class="modal-header"><div class="modal-title">➕ Add Pharmacy</div><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="form-group"><label>Pharmacy Name</label><input type="text" id="ph_name" placeholder="Pharmacy name"></div>
+    <div class="form-group"><label>Location</label><input type="text" id="ph_loc" placeholder="City, State"></div>
+    <div class="form-group"><label>Contact</label><input type="text" id="ph_contact" placeholder="Phone number"></div>
+    <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="savePharmacy()">Save Pharmacy</button>
+    </div>
+  `);
+}
+
+function savePharmacy() {
+  const name=document.getElementById('ph_name').value.trim();
+  if (!name) { showToast('Name required.','error'); return; }
+  const phs=DB.get('pharmacies');
+  phs.push({ id:'PH'+String(phs.length+1).padStart(3,'0'), name, location:document.getElementById('ph_loc').value, contact:document.getElementById('ph_contact').value, status:'active' });
+  DB.set('pharmacies',phs); closeModal(); renderPharmacies(); showToast('Pharmacy added.','success');
+}
+
+// ════════════════════════════════════════
+//  USERS
+// ════════════════════════════════════════
+function renderUsers() {
+  const users = DB.get('users');
+  document.getElementById('userBody').innerHTML = users.map(u => `
+    <tr>
+      <td><strong>${u.name}</strong></td>
+      <td style="font-size:12px;">${u.email}</td>
+      <td><span class="user-role role-${u.role}">${u.role}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;">${u.license}</td>
+      <td style="font-size:12px;">${u.joined}</td>
+      <td><span class="badge-status badge-${u.status==='active'?'verified':'flagged'}">${u.status}</span></td>
+      <td>${currentUser?.role==='admin'&&u.id!==currentUser.id?`<button class="btn btn-outline" style="font-size:11px;padding:5px 10px;" onclick="toggleUser('${u.id}')">Toggle</button>`:'—'}</td>
+    </tr>
+  `).join('');
+}
+
+function toggleUser(id) {
+  const users=DB.get('users'); const i=users.findIndex(u=>u.id===id);
+  if (i>=0) { users[i].status=users[i].status==='active'?'disabled':'active'; DB.set('users',users); renderUsers(); showToast('User status updated.','success'); }
+}
+
+// ════════════════════════════════════════
+//  REPORTS
+// ════════════════════════════════════════
+function renderReports() {
+  const rxs = DB.get('prescriptions');
+  const flagged = rxs.filter(r=>r.status==='flagged');
+  const pats = DB.get('patients');
+  const docs = DB.get('doctors');
+
+  document.getElementById('reportStats').innerHTML = `
+    <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-label">Total Rx Processed</div><div class="stat-value">${rxs.length}</div></div>
+    <div class="stat-card red-card"><div class="stat-icon">🚨</div><div class="stat-label">Fraud Detected</div><div class="stat-value" style="color:var(--red)">${flagged.length}</div></div>
+    <div class="stat-card green-card"><div class="stat-icon">👥</div><div class="stat-label">Patients Monitored</div><div class="stat-value">${pats.length}</div></div>
+    <div class="stat-card yellow-card"><div class="stat-icon">🩺</div><div class="stat-label">Registered Doctors</div><div class="stat-value">${docs.length}</div></div>
+  `;
+
+  // Category breakdown
+  const cats = {duplicate:0,dosage:0,frequency:0,identity:0,quantity:0};
+  flagged.forEach(r=>r.flags.forEach(f=>{ if(cats[f]!==undefined) cats[f]++; }));
+  document.getElementById('fraudCategoryChart').innerHTML = Object.entries(cats).map(([k,v])=>`
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span style="text-transform:capitalize;color:var(--text2);">${k}</span>
+        <span style="font-family:'JetBrains Mono',monospace;">${v}</span>
+      </div>
+      <div style="height:8px;background:var(--surface3);border-radius:4px;overflow:hidden;">
+        <div style="height:100%;width:${Math.round(v/Math.max(...Object.values(cats),1)*100)}%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;"></div>
+      </div>
+    </div>
+  `).join('');
+
+  // Top pharmacies
+  const pharmaAlerts = {};
+  flagged.forEach(r=>{ pharmaAlerts[r.pharmacy]=(pharmaAlerts[r.pharmacy]||0)+1; });
+  const pharmacies = DB.get('pharmacies');
+  const sorted = Object.entries(pharmaAlerts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  document.getElementById('topPharmacies').innerHTML = sorted.length ? sorted.map(([id,count])=>{
+    const ph = pharmacies.find(p=>p.id===id);
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div><div style="font-size:13px;font-weight:500;">${ph?.name||id}</div><div style="font-size:11px;color:var(--text3);">${ph?.location||''}</div></div>
+      <span class="badge-status badge-${count>3?'critical':count>1?'high':'medium'}">${count} alert${count>1?'s':''}</span>
+    </div>`;
+  }).join('') : '<p style="color:var(--text3);font-size:13px;">No pharmacy alerts.</p>';
+}
+
+function exportCSV() {
+  const rxs = DB.get('prescriptions');
+  const header = 'ID,Patient,Doctor,Drug,Dosage,Qty,Pharmacy,Date,FraudScore,Status,Flags\n';
+  const rows = rxs.map(r=>`${r.id},"${r.patientName}","${r.doctorName}","${r.drug}",${r.dosage},${r.qty},${r.pharmacy},${r.date},${r.fraudScore},${r.status},"${r.flags.join(';')}"`).join('\n');
+  download('pharmashield_prescriptions.csv', header+rows);
+  showToast('CSV exported successfully.','success');
+}
+
+function exportAuditLog() {
+  const acts = DB.get('activity');
+  const txt = 'PharmaShield Audit Log\nExported: '+new Date().toISOString()+'\n\n'+acts.map(a=>`[${a.time}] ${a.text.replace(/<[^>]*>/g,'')}`).join('\n');
+  download('pharmashield_audit.txt', txt);
+  showToast('Audit log exported.','success');
+}
+
+function download(filename, text) {
+  const el = document.createElement('a');
+  el.setAttribute('href','data:text/plain;charset=utf-8,'+encodeURIComponent(text));
+  el.setAttribute('download', filename);
+  el.style.display='none'; document.body.appendChild(el); el.click(); document.body.removeChild(el);
+}
+
+// ════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════
+function addActivity(type, text) {
+  const acts = DB.get('activity');
+  acts.unshift({ type, text, time:'Just now' });
+  DB.set('activity', acts.slice(0,20));
+}
+
+function showModal(html) {
+  document.getElementById('modalContainer').innerHTML = `<div class="modal-overlay" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`;
+}
+
+function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+
+function showToast(msg, type='success') {
+  const icons = { success:'✅', error:'❌', warning:'⚠️', info:'ℹ️' };
+  const tc = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  tc.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(20px)'; t.style.transition='all 0.3s'; setTimeout(()=>t.remove(),300); }, 3000);
+}
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+seedData();
+</script>
+</body>
+</html>
